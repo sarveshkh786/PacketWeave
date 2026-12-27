@@ -5,7 +5,7 @@ export const FORMATS = ['image/jpeg', 'image/png'];
 export const popcount = n => { let count=0; for(;n;n&=n-1) count++; return count; };
 export const members = (mask, rules) => rules.filter((_,i)=>mask&(1<<i));
 export const formatName = f => f==='image/jpeg'?'JPG':'PNG';
-export const kb = bytes => (bytes/1000).toLocaleString('en-IN',{maximumFractionDigits:1})+' kB';
+export const kb = bytes => (bytes/1000).toLocaleString('en-IN',{maximumFractionDigits:3})+' kB';
 
 export function validateRules(rules) {
   const errors=[];
@@ -14,11 +14,11 @@ export function validateRules(rules) {
   rules.forEach((r,i)=>{
     const p='Destination '+(i+1)+': ';
     if(!r||typeof r!=='object'){errors.push(p+'Invalid rule.');return;}
-    if(typeof r.id!=='string'||!r.id||ids.has(r.id)) errors.push(p+'IDs must be unique.');
+    if(typeof r.id!=='string'||!r.id||r.id.length>80||ids.has(r.id)) errors.push(p+'IDs must be unique.');
     ids.add(r.id);
     if(typeof r.name!=='string'||!r.name.trim()||r.name.length>80) errors.push(p+'Name must contain 1–80 characters.');
     else {const key=r.name.trim().toLowerCase(); if(names.has(key))errors.push(p+"Use distinct names for routing."); names.add(key);}
-    if(!Array.isArray(r.formats)||!r.formats.length||r.formats.some(f=>!FORMATS.includes(f))) errors.push(p+'Choose JPG or PNG.');
+    if(!Array.isArray(r.formats)||!r.formats.length||new Set(r.formats).size!==r.formats.length||r.formats.some(f=>!FORMATS.includes(f))) errors.push(p+'Choose JPG or PNG.');
     for(const [min,max,low,high,label] of [['minW','maxW',1,MAX_DIM,'width'],['minH','maxH',1,MAX_DIM,'height'],['minB','maxB',0,MAX_BYTES,'size']]){
       if(!Number.isInteger(r[min])||!Number.isInteger(r[max])||r[min]<low||r[max]>high||r[max]<r[min]||r[max]===0) errors.push(p+'Invalid '+label+' window.');
     }

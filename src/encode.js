@@ -29,7 +29,7 @@ function dims(w,src){
   return result;
 }
 const toBlob=(c,type,q)=>new Promise(resolve=>c.toBlob(resolve,type,q));
-export async function encodeWindow(source,w){
+export async function encodeWindow(source,w,isCancelled=()=>false){
   for(const [width,height] of dims(w,source)){
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,width,height);
@@ -40,6 +40,7 @@ export async function encodeWindow(source,w){
       // Sample a bounded grid; avoid assuming JPEG byte size is perfectly monotone.
       const qualities=format==='image/jpeg'?[.96,.9,.82,.74,.64,.52,.4,.28,.16,.08]:[undefined];
       for(const quality of qualities){
+        if(isCancelled())throw Error('Generation cancelled.');
         const blob=await toBlob(canvas,format,quality);
         if(!blob||blob.size<w.minB||blob.size>w.maxB||blob.size>MAX_BYTES)continue;
         const meta=await inspect(blob);meta.bitmap.close();delete meta.bitmap;
@@ -62,7 +63,7 @@ export async function generateVariants(source,rules,onProgress=()=>{},isCancelle
     if(tried.has(key)||candidates.some(c=>(c.mask&item.mask)===item.mask))return;
     tried.add(key);attempted++;
     onProgress({attempted,candidates:candidates.length,groupSize:popcount(item.mask)});
-    const candidate=await encodeWindow(source,item.window);
+    const candidate=await encodeWindow(source,item.window,isCancelled);
     if(!candidate){failed++;return;}
     candidate.mask=coverage(candidate.meta,rules);
     if(candidate.mask){

@@ -1,5 +1,5 @@
-import {validateRules,demoRules,FORMATS,formatName,kb,conflicts,intersect,members} from './solver.js';
-import {demoImage,generateVariants,inspect} from './encode.js';
+import {checks,validateRules,demoRules,FORMATS,formatName,kb,conflicts,intersect,members} from './solver.js';
+import {sha256,demoImage,generateVariants,inspect} from './encode.js';
 import {variantName,packExport} from './archive.js';
 
 const $=id=>document.getElementById(id);
@@ -183,3 +183,21 @@ $('export').onclick=async()=>{
   catch(err){show('Export failed',esc(err.message))}
 };
 $('reset').click();
+
+$('audit').onclick=()=>$('auditFile').click();
+$('auditFile').onchange=async e=>{
+  const file=e.target.files[0],run=generation;
+  e.target.value='';
+  if(!file)return;
+  try{
+    const meta=await inspect(file);meta.bitmap.close();
+    const hash=await sha256(file);
+    if(run!==generation)return;
+    const idx=result?.variants.findIndex(v=>v.sha256===hash)??-1;
+    const report=rules.map(r=>{
+      const failed=checks(meta,r).filter(c=>!c.pass).map(c=>c.label);
+      return '<p><b>'+esc(r.name)+'</b><br>'+(failed.length?'Fails '+failed.join(', '):'✓ All technical checks pass')+'</p>';
+    });
+    show('Existing file check','<b>'+esc(file.name)+'</b><small>'+formatName(meta.format)+' · '+sizeText(meta)+' · '+meta.bytes+' bytes</small><p>'+(idx>=0?'Exact byte match for '+variantName(result.variants[idx],idx):'No exact match in the current outputs.')+'</p>'+report.join('')+'<small>These checks cannot verify identity or content.</small>');
+  }catch(err){if(run===generation)show('Cannot check image',esc(err.message))}
+};
