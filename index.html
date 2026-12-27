@@ -1,26 +1,86 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' 'self'; script-src 'self' 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'">
-<title>PacketWeave • Image workspace</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<header><nav><b class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#304fff"/><path d="M7 10h6c6 0 3 14 10 14h4M7 17h20M7 24h6c6 0 3-14 10-14h4" fill="none" stroke="white" stroke-width="2.5"/></svg>PacketWeave</b><span class="privacy"><i data-i="lock"></i> Runs on your device</span><button id="guide">How it works <i data-i="help"></i></button></nav></header>
-<main>
-<section class="hero"><div><h1>One image, <em>every portal.</em></h1><p>Turn different upload requirements into the fewest verified image files.</p></div><button id="reset"><i data-i="refresh"></i> Reset demo</button></section>
-<div class="layout"><div class="left">
-<section class="box"><h2><i data-i="image"></i> Source image <button class="small" id="clear">Clear</button></h2>
-<button id="drop"></button><input hidden type="file" id="file" accept="image/png,image/jpeg">
-</section>
-<section class="box"><h2><i data-i="list"></i> Destinations <span id="count"></span><button class="small" id="add">＋ Add</button></h2>
-<div id="rules"></div>
-<footer><button id="load"><i data-i="upload"></i> Import rules</button><input hidden type="file" id="json" accept=".json"><button id="save"><i data-i="download"></i> Save rules</button></footer>
-</section></div>
-<section class="box result"><h2><i data-i="route"></i> Output map <span id="status" role="status"></span></h2>
-<div id="output"></div>
-<button class="detail" id="audit"><i data-i="image"></i> Check an existing file against these rules <i data-i="upload"></i></button><input type="file" hidden id="auditFile" accept="image/png,image/jpeg">
-<div class="bottom"><button class="primary" id="export" disabled><i data-i="download"></i> Download pack <span>ZIP</span></button>
-<p>Includes images, a routing CSV and a verification receipt.</p></div>
-</section></div>
-<p class="foot"><i data-i="lock"></i> No uploads or saved originals. Check framing, readability and current portal rules before submitting.</p>
-</main>
-<dialog><button id="close" aria-label="Close">✕</button><div id="panel"></div></dialog>
-<script type="module" src="src/app.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline' 'self'; script-src 'self' 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'"
+    />
+    <title>PacketWeave • Image workspace</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <b class="brand"
+          ><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+            <rect width="34" height="34" rx="10" fill="#304fff" />
+            <path
+              d="M7 10h6c6 0 3 14 10 14h4M7 17h20M7 24h6c6 0 3-14 10-14h4"
+              fill="none"
+              stroke="white"
+              stroke-width="2.5"
+            /></svg
+          >PacketWeave</b
+        ><span class="privacy"><i data-i="lock"></i> Runs on your device</span
+        ><button id="guide">How it works <i data-i="help"></i></button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <div>
+          <h1>One image, <em>every portal.</em></h1>
+          <p>Find which applications can share a file and check format, pixels and size.</p>
+        </div>
+        <button id="reset"><i data-i="refresh"></i> Reset demo</button>
+      </section>
+      <div class="layout">
+        <div class="left">
+          <section class="box">
+            <h2><i data-i="image"></i> Source image <button class="small" id="clear">Clear</button></h2>
+            <button id="drop"></button
+            ><input hidden type="file" id="file" accept="image/png,image/jpeg" />
+          </section>
+          <section class="box">
+            <h2>
+              <i data-i="list"></i> Destinations <span id="count"></span
+              ><button class="small" id="add">＋ Add</button>
+            </h2>
+            <div id="rules"></div>
+            <footer>
+              <button id="new">New set</button
+              ><button id="load"><i data-i="upload"></i> Import rules</button
+              ><input hidden type="file" id="json" accept=".json" /><button id="save">
+                <i data-i="download"></i> Save rules
+              </button>
+            </footer>
+          </section>
+        </div>
+        <section class="box result">
+          <h2><i data-i="route"></i> Output map <span id="status" role="status"></span></h2>
+          <div id="output"></div>
+          <button class="detail" id="audit">
+            <i data-i="image"></i> Check an existing file against these rules
+            <i data-i="upload"></i></button
+          ><input type="file" hidden id="auditFile" accept="image/png,image/jpeg" />
+          <div class="bottom">
+            <button class="primary" id="export" disabled>
+              <i data-i="download"></i> Download pack <span>ZIP</span>
+            </button>
+            <p>Includes images, a routing CSV and a verification receipt.</p>
+          </div>
+        </section>
+      </div>
+      <p class="foot">
+        <i data-i="lock"></i> No uploads or saved originals. Check framing, readability and current
+        portal rules before submitting.
+      </p>
+    </main>
+    <dialog>
+      <button id="close" aria-label="Close">✕</button>
+      <div id="panel"></div>
+    </dialog>
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>
