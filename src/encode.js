@@ -81,13 +81,23 @@ export async function generateVariants(source,rules,onProgress=()=>{},isCancelle
   return {...cover,lowerBound,attempted,failed,optimal:cover.complete&&cover.variants.length===lowerBound};
 }
 export async function demoImage(){
-  // Deliberately fictional specimen with a drawing, never a real identity photo.
+  // Original landscape specimen, generated entirely offline.
   const c=document.createElement('canvas');c.width=840;c.height=1080;
-  const x=c.getContext('2d');x.fillStyle='#e5f0eb';x.fillRect(0,0,840,1080);
-  const g=x.createLinearGradient(0,0,840,1080);g.addColorStop(0,'#d3e2cb');g.addColorStop(1,'#91bab0');x.fillStyle=g;x.fillRect(32,32,776,1016);
-  x.fillStyle='#245453';x.beginPath();x.arc(420,385,155,0,Math.PI*2);x.fill();
-  x.beginPath();x.ellipse(420,825,305,280,0,Math.PI,2*Math.PI);x.fill();
-  x.fillStyle='#f4f2e6';x.font='bold 42px sans-serif';x.textAlign='center';x.fillText('SAMPLE IMAGE',420,915);
-  x.font='24px sans-serif';x.fillText('FICTIONAL • NOT FOR SUBMISSION',420,960);
-  const b=await toBlob(c,'image/png');return new File([b],'sample-image.png',{type:'image/png'});
+  const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,690);
+  g.addColorStop(0,'#ff7954');g.addColorStop(1,'#ffe5a2');x.fillStyle=g;x.fillRect(0,0,840,1080);
+  x.fillStyle='#fff6be';x.beginPath();x.arc(508,345,183,0,7);x.fill();
+  function ridge(color,points){
+    x.fillStyle=color;x.beginPath();x.moveTo(0,1080);
+    for(const [a,b] of points)x.lineTo(a,b);
+    x.lineTo(840,1080);x.fill();
+  }
+  ridge('#8371cf',[[0,370],[207,566],[402,365],[510,457],[666,303],[840,460]]);
+  ridge('#4555be',[[0,530],[216,360],[537,680],[840,485]]);
+  ridge('#192f80',[[0,472],[290,680],[840,382]]);
+  ridge('#101e4e',[[0,756],[425,853],[840,613]]);
+  x.fillStyle='#ffa077';x.fillRect(0,843,840,237);
+  ridge('#223486',[[0,695],[530,896],[0,959],[0,1080]]);
+  ridge('#101e4e',[[0,1080],[840,880]]);
+  const b=await toBlob(c,'image/png');return new File([b],'sunset.png',{type:'image/png'});
 }
