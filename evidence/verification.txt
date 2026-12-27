@@ -1,0 +1,31 @@
+
+> packetweave@1.0.0 verify
+> npm test && npm run test:browser
+
+
+> packetweave@1.0.0 test
+> node --test tests/*.test.js
+
+✔ demo requires two variants and explains conflict (4.07553ms)
+✔ reject malformed and ambiguous routes (0.601123ms)
+✔ inclusive edges and one-byte failure (0.318678ms)
+✔ 300 random partitions vs exhaustive bucket assignment (71.344177ms)
+✔ 300 random covers vs all candidate combinations (24.1084ms)
+✔ standard CRC vector and export guards (1.424892ms)
+✔ reject candidate masks outside the eight-bit universe (0.220834ms)
+✔ a greedy largest-first grouping can lose (0.493845ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 339.410219
+
+> packetweave@1.0.0 test:browser
+> node tests/browser.mjs
+
+variant-01.jpg [ 360, 480 ] 22459 bytes
+variant-02.jpg [ 600, 600 ] 33795 bytes
+PASS 158.0.8127.0 offline release, ZIP, audit, edit, partial, PNG, corrupt input, replacement, mobile, clear, zero HTTP requests
