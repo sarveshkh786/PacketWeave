@@ -5,79 +5,151 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; style-src 'unsafe-inline' 'self'; script-src 'self' 'unsafe-inline'; img-src blob: data:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; style-src 'unsafe-inline' 'self'; script-src 'self'; img-src blob: data:; base-uri 'none'; form-action 'none'"
     />
-    <title>PacketWeave • Image workspace</title>
+    <title>PacketWeave · Prepare and verify application photos</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <header>
-      <nav>
+      <nav aria-label="Workspace">
         <b class="brand"
-          ><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
-            <rect width="34" height="34" rx="10" fill="#304fff" />
+          ><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+            <rect x="1" y="1" width="34" height="34" rx="10" fill="#134c44" />
             <path
-              d="M7 10h6c6 0 3 14 10 14h4M7 17h20M7 24h6c6 0 3-14 10-14h4"
+              d="M7 10h6c7 0 3 16 11 16h5M7 26h6c7 0 3-16 11-16h5"
               fill="none"
-              stroke="white"
-              stroke-width="2.5"
-            /></svg
+              stroke="#b3f8c3"
+              stroke-width="3"
+            />
+            <path d="M7 18h22" stroke="white" stroke-width="3" /></svg
           >PacketWeave</b
-        ><span class="privacy"><i data-i="lock"></i> Runs on your device</span
-        ><button id="guide">How it works <i data-i="help"></i></button>
+        >
+        <div id="tabs">
+          <button data-page="prepare" aria-current="page">Prepare</button
+          ><button data-page="verify">Verify files</button><button data-page="swap">Swap test</button>
+        </div>
+        <span class="privacy"><i data-i="lock"></i> On-device only</span
+        ><button id="guide" aria-label="How it works"><i data-i="help"></i></button>
       </nav>
     </header>
     <main>
-      <section class="hero">
-        <div>
-          <h1>One image, <em>every portal.</em></h1>
-          <p>Find which applications can share a file and check format, pixels and size.</p>
-        </div>
-        <button id="reset"><i data-i="refresh"></i> Reset demo</button>
-      </section>
-      <div class="layout">
-        <div class="left">
-          <section class="box">
-            <h2><i data-i="image"></i> Source image <button class="small" id="clear">Clear</button></h2>
-            <button id="drop"></button
-            ><input hidden type="file" id="file" accept="image/png,image/jpeg" />
-          </section>
-          <section class="box">
-            <h2>
-              <i data-i="list"></i> Destinations <span id="count"></span
-              ><button class="small" id="add">＋ Add</button>
-            </h2>
-            <div id="rules"></div>
-            <footer>
-              <button id="new">New set</button
-              ><button id="load"><i data-i="upload"></i> Import rules</button
-              ><input hidden type="file" id="json" accept=".json" /><button id="save">
-                <i data-i="download"></i> Save rules
-              </button>
-            </footer>
-          </section>
-        </div>
-        <section class="box result">
-          <h2><i data-i="route"></i> Output map <span id="status" role="status"></span></h2>
-          <div id="output"></div>
-          <button class="detail" id="audit">
-            <i data-i="image"></i> Check an existing file against these rules
-            <i data-i="upload"></i></button
-          ><input type="file" hidden id="auditFile" accept="image/png,image/jpeg" />
-          <div class="bottom">
-            <button class="primary" id="export" disabled>
-              <i data-i="download"></i> Download pack <span>ZIP</span>
-            </button>
-            <p>Includes images, a routing CSV and a verification receipt.</p>
+      <div id="prepare">
+        <section class="hero">
+          <div>
+            <h1>One photo, <em>multiple forms.</em></h1>
+            <p>Prepare the fewest files you need, then catch mix-ups before you upload.</p>
           </div>
+          <button class="outline" id="trySwap">
+            <i data-i="swap"></i> Try a file swap <i data-i="arrow"></i>
+          </button>
         </section>
+        <div class="layout">
+          <div class="left">
+            <section class="box">
+              <h2>
+                <i data-i="image"></i> Source photo <span id="sample" class="pill">Demo</span
+                ><button class="small" id="clear">Clear</button>
+              </h2>
+              <button id="drop"></button
+              ><input hidden type="file" id="file" accept="image/png,image/jpeg" />
+            </section>
+            <section class="box">
+              <h2>
+                <i data-i="list"></i> Destinations <span id="count"></span
+                ><button class="small" id="add">＋ Add</button>
+              </h2>
+              <div id="rules"></div>
+              <div class="bar">
+                <button id="paste"><i data-i="paste"></i> Paste rules</button
+                ><button id="new">New set</button
+                ><button id="more" aria-label="Import or save rules">•••</button
+                ><input hidden type="file" id="json" accept=".json" />
+              </div>
+            </section>
+          </div>
+          <section class="box result">
+            <h2><i data-i="route"></i> Output map <span id="status" role="status"></span></h2>
+            <div id="output"></div>
+            <div class="bottom">
+              <button class="primary" id="export" disabled>
+                <i data-i="download"></i> Download pack <span>ZIP</span>
+              </button>
+              <p>Images, routing CSV, receipt and an offline file checker</p>
+            </div>
+          </section>
+        </div>
+        <div class="strip">
+          <button id="audit"><i data-i="search"></i> Check an existing image</button
+          ><input type="file" hidden id="auditFile" accept="image/png,image/jpeg" /><button id="reset">
+            <i data-i="refresh"></i> Reset demo
+          </button>
+        </div>
       </div>
-      <p class="foot">
-        <i data-i="lock"></i> No uploads or saved originals. Check framing, readability and current
-        portal rules before submitting.
-      </p>
+      <div hidden id="verify">
+        <section class="hero">
+          <div>
+            <h1>Check a <em>handoff.</em></h1>
+            <p>Compare a folder of photos with the receipt from the original pack.</p>
+          </div>
+          <button class="outline" id="return">Back to prepare <i data-i="arrow"></i></button>
+        </section>
+        <div class="layout">
+          <div class="left">
+            <section class="box">
+              <h2><i data-i="paste"></i> Trusted receipt</h2>
+              <div id="receiptInfo"></div>
+              <div class="stack">
+                <button class="outline" id="readJSON">Load receipt.json</button
+                ><input type="file" hidden id="refFile" accept=".json" />
+                <button id="current">Use current pack</button
+                ><button id="saveRef">Save separate receipt</button>
+              </div>
+            </section>
+            <section class="box tips">
+              <h2><i data-i="help"></i> At another computer</h2>
+              <p>
+                Keep a copy of your receipt separate from the images. Load it here or open your trusted
+                copy of <strong>check.html</strong> from the ZIP.
+              </p>
+              <p>
+                Check the receipt ID with the sender. A modified receipt can mislead you. Only open HTML
+                files from trusted sources.
+              </p>
+            </section>
+          </div>
+          <section class="box result">
+            <h2>
+              <i data-i="check"></i> File check
+              <button id="clearCheck" class="small">Clear check</button>
+            </h2>
+            <button class="dropzone" id="batch">
+              <i data-i="upload"></i><strong>Choose or drop your exported images</strong
+              ><small>Up to 16 files · Select them together, even if renamed</small>
+            </button>
+            <input type="file" hidden id="batchFile" accept="image/png,image/jpeg" multiple />
+            <div id="report" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+      <div hidden id="swap">
+        <section class="hero">
+          <div>
+            <h1>Same filename. <em>Wrong photo.</em></h1>
+            <p>Two fictional portraits pass the same upload rules. Can your checks tell them apart?</p>
+          </div>
+          <button id="goPrepare" class="outline">Prepare my files <i data-i="arrow"></i></button>
+        </section>
+        <section class="box swapbox"><div id="experiment" aria-live="polite"></div></section>
+      </div>
+      <footer>
+        <span
+          ><i data-i="lock"></i> Files stay on this device. Review framing and official requirements
+          before submitting.</span
+        ><button id="clearAll">Clear workspace</button>
+      </footer>
     </main>
-    <dialog>
+    <dialog aria-labelledby="modalTitle">
       <button id="close" aria-label="Close">✕</button>
       <div id="panel"></div>
     </dialog>

@@ -1,20 +1,23 @@
 {
   "name": "packetweave",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Local-first multi-portal image variant optimizer",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "node --test tests/*.test.js",
-    "test:browser": "node tests/browser.mjs",
-    "verify": "npm test && npm run test:browser",
-    "release": "node scripts/release.mjs"
+    "test:browser": "node tests/browser.mjs && node tests/transfer.mjs && node tests/accessibility.mjs",
+    "verify": "npm test && npm run test:browser && npm run benchmark",
+    "release": "node scripts/release.mjs",
+    "benchmark": "node scripts/benchmark.mjs",
+    "demo": "node scripts/demo.mjs"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
+    "axe-core": "4.11.0",
     "playwright": "1.56.1"
   }
 }

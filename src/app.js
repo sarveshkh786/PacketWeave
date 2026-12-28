@@ -1,3 +1,6 @@
+import { sampleText, parseRules } from './ruletext.js';
+import { readReceipt, comparePack, reportLines, verifiedReference, fingerprint } from './handoff.js';
+import { demoPortrait, portrait, storedPNG } from './specimen.js';
 import {
   checks,
   validateRules,
@@ -9,11 +12,14 @@ import {
   intersect,
   members,
 } from './solver.js';
-import { sha256, demoImage, generateVariants, inspect } from './encode.js';
-import { variantName, packExport } from './archive.js';
+import { sha256, generateVariants, inspect } from './encode.js';
+import { variantName, packExport, receiptFor, zipFiles } from './archive.js';
 
 const $ = (id) => document.getElementById(id);
 const paths = {
+  swap: 'M3 7h17l-4-4 M21 17H4l4 4',
+  paste: 'M9 5H5v16h14V5h-4 M9 3h6v4H9z M9 12h6 M9 16h4',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
   lock: 'M6 10h12v11H6z M8 10V7a4 4 0 0 1 8 0v3',
   help: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3l-1 2 M12 17v.2',
   refresh: 'M4 10a8 8 0 1 1 1 7 M4 4v6h6',
@@ -40,11 +46,12 @@ const esc = (v) =>
     .replaceAll('"', '&quot;');
 const dialog = document.querySelector('dialog');
 function show(title, html) {
-  $('panel').innerHTML = '<h2>' + esc(title) + '</h2>' + html;
+  $('panel').innerHTML = '<h2 id="modalTitle">' + esc(title) + '</h2>' + html;
   dialog.showModal();
 }
 $('close').onclick = () => dialog.close();
 dialog.onclose = () => {
+  if (dialog.open) return;
   $('panel').replaceChildren();
 };
 $('guide').onclick = () =>
@@ -53,7 +60,7 @@ $('guide').onclick = () =>
     `
 <p>Start with the fictional demo or select your own source. Drop a JPG or PNG up to 20 MB and 20 megapixels. The demo rules stay until you edit or import them.</p>
 <p>Enter each portal’s actual limits. Use New set to replace every demo rule with your first destination. Use equal endpoints for exact dimensions. Check whether the portal uses decimal kB (1,000 bytes) or KiB (1,024 bytes).</p>
-<p>Follow the coloured lines to see which destinations share a file. Select a file to preview it. White margins preserve the whole image. Transparent areas become white. Animated PNGs become still images.</p>
+<p>Follow the coloured lines to see which destinations share a file. Select a file to preview it. Use Verify files with a separately saved receipt to catch the wrong attachment after transfer. White margins preserve the whole image. Transparent areas become white. Animated PNGs become still images.</p>
 <p>We check format, pixels and bytes. Confirm content and framing yourself. ZIPs contain your images and destination names. Keep them private. Clear removes the active image from this page.</p>`,
   );
 function download(blob, name) {
@@ -69,7 +76,7 @@ let rules = demoRules(),
   result,
   urls = [],
   generation = 0;
-const colors = ['#445dff', '#e16b30', '#008177', '#b53e92', '#7862b6', '#526c87', '#8d6132', '#558735'];
+const colors = ['#5651d7', '#098575', '#008177', '#b53e92', '#7862b6', '#526c87', '#8d6132', '#558735'];
 const range = (lo, hi) => (lo === hi ? lo : lo + '–' + hi);
 const sizeText = (m) => m.width + ' × ' + m.height + ' px · ' + kb(m.bytes);
 function drawRules() {
@@ -126,12 +133,21 @@ function edit(i, fresh = false) {
 }
 $('new').onclick = () => edit(0, true);
 $('add').onclick = () => edit(rules.length);
-$('save').onclick = () =>
-  download(
-    new Blob([JSON.stringify(rules, null, 2)], { type: 'application/json' }),
-    'destinations.json',
+$('more').onclick = () => {
+  show(
+    'Destination rules',
+    '<p>Save just the rules and names, or replace them with a saved set. Save these files privately.</p><div class="stack"><button id="save" class="primary">Save rules</button><button id="load" class="outline">Import rules</button></div>',
   );
-$('load').onclick = () => $('json').click();
+  $('save').onclick = () =>
+    download(
+      new Blob([JSON.stringify(rules, null, 2)], { type: 'application/json' }),
+      'destinations.json',
+    );
+  $('load').onclick = () => {
+    dialog.close();
+    $('json').click();
+  };
+};
 $('json').onchange = async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
@@ -151,9 +167,11 @@ function resetOutput() {
   observer.disconnect();
   redraw = () => {};
   generation++;
+  forgetCheck();
   urls.forEach((url) => URL.revokeObjectURL(url));
   urls = [];
   result = null;
+  $('current').disabled = true;
   $('export').disabled = true;
   $('status').className = '';
   $('status').textContent = 'Waiting';
@@ -163,6 +181,7 @@ function clear() {
   resetOutput();
   source?.bitmap.close();
   source = null;
+  $('sample').hidden = true;
   URL.revokeObjectURL(sourceUrl);
   sourceUrl = null;
   $('clear').disabled = true;
@@ -170,7 +189,7 @@ function clear() {
     icon('upload') +
     '<span>Choose or drop an image<small>JPG or PNG · Up to 20 MB and 20 MP</small></span>';
 }
-async function openImage(file) {
+async function openImage(file, example = false) {
   clear();
   const run = generation;
   try {
@@ -181,6 +200,7 @@ async function openImage(file) {
       return;
     }
     source = src;
+    $('sample').hidden = !example;
     sourceUrl = URL.createObjectURL(input);
     $('clear').disabled = false;
     $('drop').innerHTML =
@@ -209,16 +229,22 @@ $('drop').ondrop = (e) => {
 $('reset').onclick = () => {
   rules = demoRules();
   drawRules();
-  openImage(demoImage());
+  openImage(demoPortrait(), true);
 };
 
 async function refresh() {
   drawRules();
   resetOutput();
   if (!source) return;
+  if (!rules.length) {
+    $('output').innerHTML =
+      '<p class="message">Add your first destination or paste its upload rules.</p>';
+    return;
+  }
   const run = generation;
   $('status').textContent = 'Checking…';
   try {
+    const refRevision = revision;
     const pack = await generateVariants(
       source,
       rules,
@@ -231,6 +257,7 @@ async function refresh() {
     if (run !== generation) return;
     result = pack;
     render();
+    if (pack.complete && !receipt && refRevision === revision) useCurrent();
   } catch (err) {
     if (run !== generation) return;
     resetOutput();
@@ -352,7 +379,6 @@ $('export').onclick = async () => {
     show('Export failed', esc(err.message));
   }
 };
-$('reset').click();
 
 $('audit').onclick = () => $('auditFile').click();
 $('auditFile').onchange = async (e) => {
@@ -400,3 +426,220 @@ $('auditFile').onchange = async (e) => {
     if (run === generation) show('Cannot check image', esc(err.message));
   }
 };
+
+$('paste').onclick = () => {
+  show(
+    'Paste upload rules',
+    `<p>One destination per line. Use a name, format, dimensions in pixels and size limit.</p>
+ <label for="instructions">Rules to review</label><textarea id="instructions" rows="6" maxlength="4096" placeholder="Scholarship: JPG 360 × 480 px, 20–50 KB"></textarea>
+ <button class="link" id="fillExample">Load four examples</button>
+ <small>KB = 1,000 bytes. KiB = 1,024 bytes. Check any other instructions separately.</small>
+ <div id="parsed" aria-live="polite"></div><button class="primary" id="parse">Review rules</button>`,
+  );
+  const input = $('instructions');
+  function invalidate() {
+    $('parsed').replaceChildren();
+    $('parse').hidden = false;
+  }
+  input.oninput = invalidate;
+  $('fillExample').onclick = () => {
+    input.value = sampleText;
+    invalidate();
+  };
+  $('parse').onclick = () => {
+    try {
+      const next = parseRules(input.value);
+      $('parsed').innerHTML =
+        next
+          .map(
+            (r) =>
+              `<p class="review"><strong>${esc(r.name)}</strong><small>${r.formats.map(formatName).join('/')} · ${range(r.minW, r.maxW)} × ${range(r.minH, r.maxH)} px · ${range(r.minB, r.maxB)} bytes</small></p>`,
+          )
+          .join('') +
+        '<button id="apply" class="primary">Replace destinations with reviewed rules</button>';
+      $('parse').hidden = true;
+      $('apply').onclick = () => {
+        rules = next;
+        dialog.close();
+        refresh();
+      };
+      $('apply').focus();
+    } catch (err) {
+      $('parsed').innerHTML = '<p class="warn">' + esc(err.message) + '</p>';
+    }
+  };
+};
+
+let receipt = null,
+  revision = 0;
+function forgetCheck() {
+  revision++;
+  receipt = null;
+  $('receiptInfo').innerHTML = '<p>Load the receipt you kept from the original pack.</p>';
+  $('report').replaceChildren();
+  $('saveRef').disabled = $('batch').disabled = true;
+  $('current').disabled = !result?.complete;
+}
+async function acceptReceipt(text, label) {
+  const entries = readReceipt(text);
+  const id = ++revision;
+  const tag = await verifiedReference(text);
+  if (id !== revision) return;
+  receipt = { entries, text };
+  $('batch').disabled = $('saveRef').disabled = false;
+  $('current').disabled = !result?.complete;
+  $('receiptInfo').innerHTML =
+    `<p>${esc(label)} · ${entries.length} image${entries.length === 1 ? '' : 's'}</p><small>Receipt ID</small><code class="tag">${tag}</code>`;
+  $('report').innerHTML =
+    '<h3>Expected files</h3>' +
+    entries
+      .map(
+        (e) =>
+          `<article><strong>${e.filename}</strong><small>${e.width} × ${e.height} px · ${e.bytes} bytes</small><p>${e.labels.map(esc).join(' · ')}</p></article>`,
+      )
+      .join('');
+}
+function useCurrent() {
+  if (!result?.complete) return;
+  const text = JSON.stringify(receiptFor(result, rules), null, 2);
+  acceptReceipt(text, $('sample').hidden ? 'Current pack' : 'Demo pack').catch((err) => {
+    forgetCheck();
+    $('report').textContent = err.message;
+  });
+}
+$('current').onclick = useCurrent;
+$('readJSON').onclick = () => $('refFile').click();
+$('refFile').onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  forgetCheck();
+  const run = revision;
+  try {
+    if (file.size > 64000) throw Error('Choose a receipt up to 64 kB.');
+    const text = await file.text();
+    if (revision === run) await acceptReceipt(text, 'Imported receipt');
+  } catch (err) {
+    if (revision === run) $('report').innerHTML = '<p class="warn">' + esc(err.message) + '</p>';
+  }
+};
+$('saveRef').onclick = () => {
+  if (receipt) download(new Blob([receipt.text], { type: 'application/json' }), 'receipt.json');
+};
+$('clearCheck').onclick = forgetCheck;
+async function compareFiles(files) {
+  if (!receipt || !files.length) return;
+  const run = ++revision;
+  $('report').textContent = 'Comparing file contents…';
+  try {
+    const actual = await fingerprint(files);
+    if (run !== revision) return;
+    const report = comparePack(receipt.entries, actual);
+    $('report').innerHTML =
+      `<h3 class="${report.clean ? 'passed' : 'failed'}">${report.clean ? 'Complete match' : 'Review needed'} · ${report.found} of ${receipt.entries.length} files found</h3>` +
+      reportLines(report)
+        .map(
+          (r) =>
+            `<article><span class="pill ${['Exact', 'Renamed'].includes(r.state) ? 'good' : 'bad'}">${r.state}</span><strong>${esc(r.name)}</strong><small>${esc(r.help)}</small></article>`,
+        )
+        .join('') +
+      '<small>Matches are relative to this receipt. Only you can check the person pictured.</small>';
+  } catch (err) {
+    if (run === revision) $('report').textContent = err.message;
+  }
+}
+$('batch').onclick = () => $('batchFile').click();
+$('batchFile').onchange = (e) => {
+  compareFiles(Array.from(e.target.files));
+  e.target.value = '';
+};
+$('batch').ondragover = (e) => {
+  e.preventDefault();
+  $('batch').classList.add('over');
+};
+$('batch').ondragleave = () => $('batch').classList.remove('over');
+$('batch').ondrop = (e) => {
+  e.preventDefault();
+  $('batch').ondragleave();
+  compareFiles(Array.from(e.dataTransfer.files));
+};
+
+let trial = 0,
+  trialURLs = [];
+function endTrial() {
+  trial++;
+  trialURLs.forEach((url) => URL.revokeObjectURL(url));
+  trialURLs = [];
+  $('experiment').replaceChildren();
+}
+async function swapTest(correct = false) {
+  endTrial();
+  const run = trial;
+  const area = $('experiment');
+  area.textContent = 'Creating and decoding two PNG files…';
+  try {
+    const reference = storedPNG(portrait(false, 144, 180));
+    const candidate = storedPNG(portrait(!correct, 144, 180));
+    const files = [reference, candidate];
+    const inspected = [];
+    for (const f of files) {
+      const info = await inspect(f);
+      info.bitmap.close();
+      inspected.push(info);
+    }
+    const prints = await fingerprint(files);
+    if (run !== trial) return;
+    trialURLs = files.map((file) => URL.createObjectURL(file));
+    const keys = ['format', 'width', 'height', 'bytes'];
+    const same =
+      keys.every((key) => inspected[0][key] === inspected[1][key]) && files[0].name === files[1].name;
+    const identical = comparePack([{ ...prints[0], filename: reference.name }], [prints[1]]).clean;
+    if (!same || identical !== correct)
+      throw Error('Unexpected result from the local encoder. Please reload.');
+    area.innerHTML = `<div class="specimens">${files.map((f, i) => `<div><span class="eyebrow">${i ? 'Selected file' : 'Expected file'}</span><img src="${trialURLs[i]}" alt="${i && !correct ? 'Different' : 'Expected'} fictional portrait"><b>${f.name}</b><code>${prints[i].sha256.slice(0, 12)}…</code></div>`).join('')}</div>
+  <section class="verdict">
+  <span class="eyebrow">Live comparison</span><h2>${identical ? 'You found the right copy.' : 'The wrong file passed every size check.'}</h2>
+  <dl><div><dt>Filename</dt><dd>photo.png</dd></div><div><dt>Decoded format</dt><dd>${formatName(inspected[0].format)}</dd></div><div><dt>Width × height</dt><dd>${inspected[0].width} × ${inspected[0].height} px</dd></div><div><dt>File size</dt><dd>${inspected[0].bytes.toLocaleString('en-IN')} bytes</dd></div>
+  <div class="${identical ? 'passed' : 'failed'}"><dt>SHA-256 check</dt><dd>${identical ? 'Exact match' : 'Different bytes'}</dd></div></dl>
+  <p>${identical ? 'All bytes match the reference. The photo still needs a human review.' : 'The upload limits cannot tell these photos apart. A trusted receipt can catch the swap.'}</p>
+  <button id="repair" class="primary">${identical ? 'Swap the files again' : 'Use the correct file'} ${icon('arrow')}</button></section>
+  <div class="method"><strong>Why are both files the same size?</strong> We draw two portraits on your device and store the same number of uncompressed RGB pixels. No filler bytes. The short previews above stand for two full SHA-256 digests. <button class="link" id="exportTrial">Download test files</button></div>`;
+    $('repair').onclick = () => swapTest(!correct);
+    $('repair').focus({ preventScroll: true });
+    $('exportTrial').onclick = async () =>
+      download(
+        await zipFiles([
+          { name: 'expected.png', blob: reference },
+          { name: 'selected.png', blob: candidate },
+          { name: 'measurements.json', blob: new Blob([JSON.stringify(prints, null, 2)]) },
+        ]),
+        'packetweave-test.zip',
+      );
+  } catch (err) {
+    if (run === trial) area.textContent = err.message;
+  }
+}
+function navigate(page) {
+  for (const name of ['prepare', 'verify', 'swap']) $(name).hidden = name !== page;
+  document.querySelectorAll('[data-page]').forEach((b) => {
+    if (b.dataset.page === page) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (page === 'swap') swapTest();
+  else endTrial();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('[data-page]').forEach((b) => (b.onclick = () => navigate(b.dataset.page)));
+$('trySwap').onclick = () => navigate('swap');
+$('return').onclick = $('goPrepare').onclick = () => navigate('prepare');
+$('clearAll').onclick = () => {
+  clear();
+  rules = [];
+  drawRules();
+  forgetCheck();
+  navigate('prepare');
+  $('drop').focus();
+};
+$('reset').click();
+// Deep links load only built-in examples. No file data or receipt is read from the URL.
+if (location.hash === '#swap' || location.hash === '#verify') navigate(location.hash.slice(1));

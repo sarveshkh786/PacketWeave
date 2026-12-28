@@ -1,0 +1,90 @@
+
+> packetweave@2.0.0 verify
+> npm test && npm run test:browser && npm run benchmark
+
+
+> packetweave@2.0.0 test
+> node --test tests/*.test.js
+
+✔ trust the bytes after rename, reject a same-name substitution (1.837377ms)
+✔ duplicate and extra file do not count towards readiness (0.375988ms)
+✔ two correct files in reversed names still need attention (0.268686ms)
+✔ malformed or internally inconsistent receipts fail closed (8.553ms)
+✔ standalone checker escapes markup in destination labels (20.720761ms)
+✔ ID stable for identical receipt bytes and changes with edit (3.918188ms)
+✔ multi-file bounds checked before reads (0.792128ms)
+✔ four reviewed instruction lines match hand-entered constraints (5.02112ms)
+✔ exact units, decimals and ranges (0.759658ms)
+✔ ambiguous, extra, duplicate and out-of-bounds instructions stop import (1.225783ms)
+✔ demo requires two variants and explains conflict (5.310968ms)
+✔ reject malformed and ambiguous routes (0.940502ms)
+✔ inclusive edges and one-byte failure (0.414417ms)
+✔ 300 random partitions vs exhaustive bucket assignment (82.821987ms)
+✔ 300 random covers vs all candidate combinations (9.974748ms)
+✔ standard CRC vector and export guards (1.465075ms)
+✔ reject candidate masks outside the eight-bit universe (0.179271ms)
+✔ a greedy largest-first grouping can lose (0.213392ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 309.431329
+
+> packetweave@2.0.0 test:browser
+> node tests/browser.mjs && node tests/transfer.mjs && node tests/accessibility.mjs
+
+variant-01.jpg [ 360, 480 ] 30515 bytes
+variant-02.jpg [ 600, 600 ] 42903 bytes
+PASS 158.0.8127.0 offline release, ZIP, audit, edit, partial, PNG, corrupt input, replacement, mobile, clear, zero HTTP requests
+Independent zlib decode 78013 bytes per PNG, 70210 different raw RGB channel values
+PASS portable checker, fresh receipt, substitution, rename, duplicates, malformed reference, reviewed text, 15 layouts, zero HTTP requests
+No automated WCAG A/AA violations reported on prepare
+No automated WCAG A/AA violations reported on verify
+No automated WCAG A/AA violations reported on swap
+No automated WCAG A/AA violations reported on form
+No automated WCAG A/AA violations reported on paste
+
+> packetweave@2.0.0 benchmark
+> node scripts/benchmark.mjs
+
+{
+  "chromium": "158.0.8127.0",
+  "rulePlanning": {
+    "seed": 24601,
+    "sets": 300,
+    "onePerForm": 1837,
+    "greedy": 1265,
+    "exactBound": 1252,
+    "strictWins": 13
+  },
+  "transferCases": 96,
+  "counts": {
+    "name": {
+      "trueAccept": 24,
+      "falseAccept": 24,
+      "trueReject": 24,
+      "falseReject": 24
+    },
+    "properties": {
+      "trueAccept": 48,
+      "falseAccept": 48,
+      "trueReject": 0,
+      "falseReject": 0
+    },
+    "both": {
+      "trueAccept": 24,
+      "falseAccept": 24,
+      "trueReject": 24,
+      "falseReject": 24
+    },
+    "digest": {
+      "trueAccept": 48,
+      "falseAccept": 0,
+      "trueReject": 48,
+      "falseReject": 0
+    }
+  }
+}

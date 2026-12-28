@@ -2,7 +2,11 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 createServer(async (req, res) => {
   const path = req.url === '/' ? '/index.html' : req.url;
-  if (!/^\/(index\.html|style\.css|src\/(app|encode|solver|archive)\.js)$/.test(path))
+  if (
+    !/^\/(index\.html|style\.css|src\/(app|encode|solver|handoff|specimen|ruletext|archive)\.js)$/.test(
+      path,
+    )
+  )
     return res.writeHead(404).end();
   const type = path.endsWith('.js')
     ? 'text/javascript'
