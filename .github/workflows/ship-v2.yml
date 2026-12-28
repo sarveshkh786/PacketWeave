@@ -1,0 +1,94 @@
+# One-time publication from the locally verified, incremental Git bundle.
+name: Publish PacketWeave 2.0.0
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  SOURCE: a925fcc8405e15ef526a2b6cfdf5b6fb445e2ef9
+  BASE: 43f9e8ca8841a789b2d06772e4576913ae6ff9f5
+  BUNDLE: 857e291dbd73408166af673692540418d57c3a1617e74f495a7d31d90231d296
+  HTML: b0c5c26e001204f4f296ddf9143bad7421848a9d81b8fc6649c7e768933c0095
+jobs:
+  check:
+    if: github.repository == 'sarveshkh786/PacketWeave' && github.ref == 'refs/heads/main' && github.actor == 'sarveshkh786'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the tagged release and inspect the transfer
+        run: |
+          git merge-base --is-ancestor "$BASE" HEAD
+          git diff --exit-code "$BASE" HEAD -- . ':(exclude)PacketWeave-2.bundle.b64' ':(exclude).github/workflows/ship-v2.yml'
+          base64 -d PacketWeave-2.bundle.b64 > "$RUNNER_TEMP/release.bundle"
+          echo "$BUNDLE  $RUNNER_TEMP/release.bundle" | sha256sum -c -
+          git bundle verify "$RUNNER_TEMP/release.bundle"
+          git fetch "$RUNNER_TEMP/release.bundle" refs/tags/v2.0.0:refs/tags/v2.0.0
+          test "$(git rev-parse v2.0.0)" = "$SOURCE"
+          test "$(git rev-list --count v1.0.0..v2.0.0)" = 9
+          git switch --detach v2.0.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Test the browser, checker, accessibility and benchmark
+        run: |
+          npm run verify
+          echo "$HTML  dist/PacketWeave.html" | sha256sum -c -
+          cp evidence/Codex-Evidence-Pack.md dist/
+      - name: Render the demonstration from browser actions
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+          npm run demo
+          ffprobe -v error -show_entries stream=codec_name,width,height,duration dist/PacketWeave-Demo.mp4
+          echo "$HTML  dist/PacketWeave.html" | sha256sum -c -
+      - uses: actions/upload-artifact@v6
+        with:
+          name: verified-release
+          path: dist/
+          if-no-files-found: error
+  publish:
+    needs: check
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v6
+        with:
+          name: verified-release
+          path: dist/
+      - name: Join both histories and fast-forward main
+        run: |
+          base64 -d PacketWeave-2.bundle.b64 > "$RUNNER_TEMP/release.bundle"
+          echo "$BUNDLE  $RUNNER_TEMP/release.bundle" | sha256sum -c -
+          git fetch "$RUNNER_TEMP/release.bundle" refs/tags/v2.0.0:refs/tags/v2.0.0
+          test "$(git rev-parse v2.0.0)" = "$SOURCE"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge -s ours --no-commit v2.0.0
+          git restore --source=v2.0.0 --worktree --staged -- .
+          git restore --source=HEAD --worktree --staged -- .github/workflows
+          git diff --cached --exit-code v2.0.0 -- . ':(exclude).github/workflows'
+          git diff --cached --exit-code HEAD -- .github/workflows
+          git commit -m "Publish PacketWeave 2.0.0 with the verified handoff workflow"
+          git fsck --full
+          echo "$HTML  dist/PacketWeave.html" | sha256sum -c -
+          cmp evidence/Codex-Evidence-Pack.md dist/Codex-Evidence-Pack.md
+          git push origin HEAD:refs/heads/main
+          git push origin refs/tags/v2.0.0
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v2.0.0 --verify-tag --title "PacketWeave 2.0.0 · Check the handoff" --notes "Try the [live swap test](https://sarveshkh786.github.io/PacketWeave/#swap). Two portraits pass identical upload limits. A trusted receipt catches the wrong file. Download the standalone HTML to prepare files offline or watch the 48-second demonstration. The evidence pack includes test results and limitations." dist/PacketWeave.html dist/Codex-Evidence-Pack.md dist/PacketWeave-Demo.mp4
