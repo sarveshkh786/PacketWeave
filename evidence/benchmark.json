@@ -1,0 +1,38 @@
+{
+  "chromium": "158.0.8127.0",
+  "rulePlanning": {
+    "seed": 24601,
+    "sets": 300,
+    "onePerForm": 1837,
+    "greedy": 1265,
+    "exactBound": 1252,
+    "strictWins": 13
+  },
+  "transferCases": 96,
+  "counts": {
+    "name": {
+      "trueAccept": 24,
+      "falseAccept": 24,
+      "trueReject": 24,
+      "falseReject": 24
+    },
+    "properties": {
+      "trueAccept": 48,
+      "falseAccept": 48,
+      "trueReject": 0,
+      "falseReject": 0
+    },
+    "both": {
+      "trueAccept": 24,
+      "falseAccept": 24,
+      "trueReject": 24,
+      "falseReject": 24
+    },
+    "digest": {
+      "trueAccept": 48,
+      "falseAccept": 0,
+      "trueReject": 48,
+      "falseReject": 0
+    }
+  }
+}

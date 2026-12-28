@@ -95,10 +95,11 @@ export function receiptFor(result, rules) {
   };
   return manifest;
 }
-export async function packExport(result,rules){
-  const manifest=receiptFor(result,rules),route=manifest.routes;
-  const text=JSON.stringify(manifest,null,2);
-  const checker=await portableHTML(text);
+export async function packExport(result, rules) {
+  const manifest = receiptFor(result, rules),
+    route = manifest.routes;
+  const text = JSON.stringify(manifest, null, 2);
+  const checker = await portableHTML(text);
   const csv = [
     ['Destination', 'Filename', 'Format', 'Width', 'Height', 'Bytes', 'SHA-256'],
     ...route.map((r) => {
@@ -123,7 +124,7 @@ export async function packExport(result,rules){
       name: 'receipt.json',
       blob: new Blob([text], { type: 'application/json' }),
     },
-    {name:'check.html',blob:new Blob([checker],{type:'text/html'})},
+    { name: 'check.html', blob: new Blob([checker], { type: 'text/html' }) },
     { name: 'routing.csv', blob: new Blob([csv], { type: 'text/csv' }) },
   ]);
 }
