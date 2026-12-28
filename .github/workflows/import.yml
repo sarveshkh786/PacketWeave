@@ -1,0 +1,50 @@
+# One-time import from a verified, self-contained Git bundle.
+# Retain the browser commits and original history without rewriting either.
+name: Import PacketWeave 1.0.0
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'sarveshkh786/PacketWeave' && github.ref == 'refs/heads/main' && github.actor == 'sarveshkh786'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check bundle integrity and join the original ten commits
+        shell: bash
+        run: |
+          set -euo pipefail
+          base64 --decode PacketWeave.bundle.b64 > "$RUNNER_TEMP/PacketWeave.bundle"
+          (cd "$RUNNER_TEMP" && echo 'febd34f0cb4c10fe4d6380fde1bb4e934309db05f370aeea78005b77093fc89e  PacketWeave.bundle' | sha256sum -c -)
+          git bundle verify "$RUNNER_TEMP/PacketWeave.bundle"
+          git fetch "$RUNNER_TEMP/PacketWeave.bundle" refs/heads/main:refs/heads/original refs/tags/v1.0.0:refs/tags/v1.0.0
+          test "$(git rev-parse original)" = 17690aa9aa83946070c6a6d14a2ec6cd72f9b4ca
+          test "$(git rev-parse v1.0.0)" = "$(git rev-parse original)"
+          test "$(git rev-list --count original)" = 10
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git merge --no-commit --allow-unrelated-histories -s ours original
+          git restore --source=original --worktree --staged -- .
+          git restore --source=HEAD --worktree --staged -- .github/workflows
+          git diff --cached --exit-code original -- . ':(exclude).github/workflows'
+          git diff --cached --exit-code HEAD -- .github/workflows
+          git commit -m "Import PacketWeave 1.0.0 with its full development history"
+          git fsck --full
+      - name: Run unit tests and reproduce the standalone release
+        run: |
+          npm test
+          npm run release
+          echo '8d8f132c72aa916c40a98a912f71524b850594f57660295ec477df60cf835ee2  dist/PacketWeave.html' | sha256sum -c -
+      - name: Fast-forward main and publish the original release tag
+        run: |
+          git push origin HEAD:refs/heads/main
+          git push origin refs/tags/v1.0.0
+      - name: Attach runnable HTML and evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.0.0 --verify-tag --title "PacketWeave 1.0.0" --notes "Download PacketWeave.html and open it in Chrome or Edge. The fictional demo shows four applications sharing two verified files. Read the attached Codex Evidence Pack for the design, trade-offs and test results." dist/PacketWeave.html evidence/Codex-Evidence-Pack.md
