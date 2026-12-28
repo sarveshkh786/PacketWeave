@@ -1,6 +1,6 @@
 import { readFileSync as read, mkdirSync, writeFileSync } from 'node:fs';
 const file = (p) => read(p, 'utf8');
-const modules = ['solver', 'encode', 'handoff', 'archive', 'app'].map((name) => {
+const modules = ['solver', 'encode', 'handoff', 'archive', 'specimen', 'ruletext', 'app'].map((name) => {
   const source = file('src/' + name + '.js');
   const names = [...source.matchAll(/export (?:async )?(?:function|const) (\w+)/g)].map((m) => m[1]);
   const body = source

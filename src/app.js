@@ -1,3 +1,4 @@
+import {demoPortrait} from './specimen.js';
 import {
   checks,
   validateRules,
@@ -9,7 +10,7 @@ import {
   intersect,
   members,
 } from './solver.js';
-import { sha256, demoImage, generateVariants, inspect } from './encode.js';
+import { sha256, generateVariants, inspect } from './encode.js';
 import { variantName, packExport } from './archive.js';
 
 const $ = (id) => document.getElementById(id);
@@ -209,7 +210,7 @@ $('drop').ondrop = (e) => {
 $('reset').onclick = () => {
   rules = demoRules();
   drawRules();
-  openImage(demoImage());
+  openImage(demoPortrait());
 };
 
 async function refresh() {
