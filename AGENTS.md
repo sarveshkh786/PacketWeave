@@ -16,3 +16,10 @@ No remote APIs, analytics, secrets, private documents, third-party scripts, or p
 
 ## Working agreement
 Run `npm test` and `npm run test:browser` before release. Use small descriptive commits, document assumptions and update tests with changed behavior. Use high reasoning for constraint and privacy design, lower effort for routine formatting where selectable; record only observed model/effort metadata. Keep UI keyboard accessible, responsive and explicit about errors. No runtime dependencies.
+
+## Handoff release
+
+- Keep verification independent of file names and of the original browser session. Duplicate byte matches never fill two distinct expected images. A foreign file that passes all numeric checks must still be flagged.
+- Treat pasted text, receipt JSON and all filenames as untrusted data. Never inject imported markup. Do not embed image bytes or original filenames in the portable checker.
+- Exercise both the local release and the downloaded checker in a fresh Chromium context. Run the deterministic comparison and report sample construction, exclusions and raw counts.
+- Keep the original evidence and Git tag intact. Record actual settings only. Preserve automatic tests for the previous release and the new acceptance cases.
