@@ -1,3 +1,4 @@
+import { portableHTML } from './handoff.js';
 import { members, formatName } from './solver.js';
 const encoder = new TextEncoder();
 const u16 = (v, o, n) => v.setUint16(o, n, true),
@@ -67,7 +68,7 @@ const csvCell = (v) =>
     .replace(/^\s*[=+\-@\t\r\n]/, "'$&")
     .replace(/"/g, '""') +
   '"';
-export async function packExport(result, rules) {
+export function receiptFor(result, rules) {
   if (!result.complete) throw Error('Cannot export an incomplete pack.');
   const route = rules.map((r, i) => {
     const idx = result.variants.findIndex((v) => v.mask & (1 << i));
@@ -92,6 +93,12 @@ export async function packExport(result, rules) {
       destinations: members(v.mask, rules).map((r) => r.name),
     })),
   };
+  return manifest;
+}
+export async function packExport(result,rules){
+  const manifest=receiptFor(result,rules),route=manifest.routes;
+  const text=JSON.stringify(manifest,null,2);
+  const checker=await portableHTML(text);
   const csv = [
     ['Destination', 'Filename', 'Format', 'Width', 'Height', 'Bytes', 'SHA-256'],
     ...route.map((r) => {
@@ -114,8 +121,9 @@ export async function packExport(result, rules) {
     ...result.variants.map((v, i) => ({ name: variantName(v, i), blob: v.blob })),
     {
       name: 'receipt.json',
-      blob: new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' }),
+      blob: new Blob([text], { type: 'application/json' }),
     },
+    {name:'check.html',blob:new Blob([checker],{type:'text/html'})},
     { name: 'routing.csv', blob: new Blob([csv], { type: 'text/csv' }) },
   ]);
 }
